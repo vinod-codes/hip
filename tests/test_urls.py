@@ -36,6 +36,14 @@ def test_url_normalisation():
     assert str(url) == "https://www.example.com/main"
 
 
+def test_url_uppercase_scheme_normalizes_default_port():
+    assert str(hip.URL("HTTPS://www.example.com:443")) == "https://www.example.com"
+    assert str(hip.URL("HTTP://www.example.com:80")) == "http://www.example.com"
+    assert str(hip.URL("Ws://www.example.com:80")) == "ws://www.example.com"
+    # A non-default port is kept.
+    assert str(hip.URL("HTTPS://www.example.com:8443")) == "https://www.example.com:8443"
+
+
 def test_url_relative():
     url = hip.URL("/README.md")
     assert str(url) == "/README.md"
