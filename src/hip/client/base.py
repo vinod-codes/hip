@@ -147,6 +147,11 @@ class RedirectMiddleware(Transport):
         method = request.method
         url = request.url.join(location)
         headers = request.headers
+        if url.netloc != request.url.netloc:
+            # The Host header belongs to the original origin. Drop it so
+            # that Request derives it from the redirect target instead of
+            # sending (and using for TLS) the stale value.
+            headers = headers.copy_remove("Host")
         content = request.content
 
         return Request(method, url, headers, content)
