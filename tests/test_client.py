@@ -5,6 +5,10 @@ import random
 import pytest
 
 import hip
+from hip.client.base import RedirectMiddleware
+from hip.core.headers import Headers
+from hip.core.request import Request
+from hip.core.streams import ByteStream
 
 
 def redirect(request):
@@ -218,6 +222,37 @@ def test_redirect(client):
         r = client.get(server.url + "redirect")
         assert r.status_code == 200
         assert r.body == b"hello, world!"
+
+
+def test_redirect_to_different_host_updates_host_header():
+    middleware = RedirectMiddleware(transport=None)
+    request = Request("GET", "https://old.example:8443/start")
+    ctx = (
+        302,
+        Headers({"Location": "https://new.example:9443/target"}),
+        ByteStream(b""),
+    )
+
+    redirect = middleware.build_redirect_request(request, ctx)
+
+    assert redirect is not None
+    assert str(redirect.url) == "https://new.example:9443/target"
+    assert redirect.headers["Host"] == "new.example:9443"
+    # The original request is left unchanged.
+    assert request.headers["Host"] == "old.example:8443"
+
+
+def test_redirect_to_same_host_keeps_custom_host_header():
+    middleware = RedirectMiddleware(transport=None)
+    request = Request(
+        "GET", "https://example.com/start", headers={"Host": "custom.example"}
+    )
+    ctx = (302, Headers({"Location": "/next"}), ByteStream(b""))
+
+    redirect = middleware.build_redirect_request(request, ctx)
+
+    assert redirect is not None
+    assert redirect.headers["Host"] == "custom.example"
 
 
 def redirect_to_invalid_url(request):
